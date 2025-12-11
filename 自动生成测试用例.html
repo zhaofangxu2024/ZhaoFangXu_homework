@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRD文档解析与测试用例生成工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px; /* 增加宽度以适应表格 */
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: white;
+            color: #333;
+            padding: 20px 30px;
+            text-align: center;
+            border-bottom: 1px solid #eaeaea;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: #666;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+
+        .input-section {
+            flex: 1;
+            padding: 30px;
+            border-right: 1px solid #eee;
+        }
+
+        .output-section {
+            flex: 1.5; /* 增加输出区域的宽度 */
+            padding: 30px;
+            background-color: #f9f9f9;
+            overflow-x: auto; /* 允许横向滚动 */
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #444;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .section-subtitle {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: -15px;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+
+        .button-group {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        button:hover {
+            background: #5a6fd8;
+        }
+
+        button.secondary {
+            background: #6c757d;
+        }
+
+        button.secondary:hover {
+            background: #5a6268;
+        }
+
+        button.export {
+            background: #28a745;
+        }
+
+        button.export:hover {
+            background: #218838;
+        }
+
+        button.evaluate {
+            background: #17a2b8;
+        }
+
+        button.evaluate:hover {
+            background: #138496;
+        }
+
+        .test-case-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .test-case-table th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+            padding: 15px;
+            text-align: left;
+            border-bottom: 2px solid #5568d4;
+        }
+
+        .test-case-table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+            line-height: 1.6;
+        }
+
+        .test-case-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .test-case-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .test-case-table tr.boundary-case {
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .test-case-table tr.normal-case {
+            border-left: 4px solid #28a745;
+        }
+
+        .test-case-table tr.exception-case {
+            border-left: 4px solid #ffc107;
+        }
+
+        .case-title {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+
+        .case-type-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        .boundary-badge {
+            background: #ffeaea;
+            color: #dc3545;
+        }
+
+        .normal-badge {
+            background: #e7f4e7;
+            color: #28a745;
+        }
+
+        .exception-badge {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .case-content {
+            font-size: 0.95rem;
+            color: #495057;
+        }
+
+        .case-content ul, .case-content ol {
+            margin: 5px 0 5px 20px;
+            padding: 0;
+        }
+
+        .case-content li {
+            margin-bottom: 5px;
+            padding-left: 5px;
+        }
+
+        .placeholder {
+            text-align: center;
+            color: #888;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .output-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .test-case-count {
+            background: #e9ecef;
+            color: #495057;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-right: 10px;
+        }
+        
+        .test-case-count.highlight {
+            background: #667eea;
+            color: white;
+        }
+
+        .evaluation-results {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+
+        .evaluation-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .metric-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .case-distribution {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .distribution-badge {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .case-type-filter {
+            margin: 15px 0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            background: #e9ecef;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .input-section {
+                border-right: none;
+                border-bottom: 1px solid #eee;
+            }
+            
+            .button-group {
+                flex-wrap: wrap;
+            }
+            
+            button {
+                min-width: 100px;
+            }
+            
+            .test-case-table {
+                font-size: 0.9rem;
+            }
+            
+            .test-case-table th, 
+            .test-case-table td {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PRD文档解析与测试用例生成工具</h1>
+            <p class="subtitle">基于AI的智能测试用例生成</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h2 class="section-title">PRD输入</h2>
+                <p class="section-subtitle">粘贴PRD文档，自动生成包含边界条件的测试用例</p>
+                
+                <textarea id="prd-input" placeholder="请在此处粘贴您的PRD（产品需求文档）全文..."></textarea>
+                
+                <div class="button-group">
+                    <button id="generate-btn">生成测试用例</button>
+                    <button id="evaluate-btn" class="evaluate" disabled>重新评估</button>
+                    <button id="export-btn" class="export" disabled>导出CSV</button>
+                    <button id="clear-btn" class="secondary">清空内容</button>
+                </div>
+                
+                <!-- 新增：上传标准测试用例答案模块 -->
+                <div class="upload-section" style="margin-top: 25px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                    <h3 style="font-size: 1.2rem; color: #444; margin-bottom: 10px;">📁 上传标准测试用例答案</h3>
+                    <p style="font-size: 0.9rem; color: #666; margin-bottom: 15px;">
+                        上传Excel文件（格式与导出的测试用例相同），用于评估生成质量
+                    </p>
+                    
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="file" id="answer-file" accept=".csv,.xlsx,.xls" style="flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                        <button id="upload-btn" style="padding: 10px 15px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                            上传答案
+                        </button>
+                    </div>
+                    
+                    <div id="answer-info" style="margin-top: 10px; display: none;">
+                        <p style="color: #28a745; font-size: 0.9rem;">
+                            <span id="answer-count">0</span> 条标准答案已加载
+                            <button id="clear-answer-btn" style="margin-left: 10px; padding: 2px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; font-size: 0.8rem; cursor: pointer;">
+                                清除
+                            </button>
+                        </p>
+                    </div>
+                    
+                    <div style="margin-top: 15px; color: #666; font-size: 0.85rem;">
+                        <p>📋 标准答案格式要求：</p>
+                        <ul style="margin-left: 20px;">
+                            <li>CSV或Excel文件</li>
+                            <li>包含列：测试用例标题、前置条件、操作步骤、预期结果</li>
+                            <li>与系统导出的格式一致</li>
+                        </ul>
+                    </div>
+                </div>
+    
+            </div>
+            
+            <div class="output-section">
+                <div class="output-header">
+                    <h2 class="section-title">生成的测试用例</h2>
+                    <div class="output-actions">
+                        <span id="test-case-count" class="test-case-count" style="display: none;">0 个测试用例</span>
+                    </div>
+                </div>
+                
+                <div id="evaluation-container" style="display: none;"></div>
+                
+                <div id="case-type-filter" class="case-type-filter" style="display: none;">
+                    <button class="filter-btn active" data-type="all">全部用例</button>
+                    <button class="filter-btn" data-type="boundary">边界条件</button>
+                    <button class="filter-btn" data-type="normal">正常流程</button>
+                    <button class="filter-btn" data-type="exception">异常情况</button>
+                </div>
+                
+                <div id="test-cases-container">
+                    <div class="placeholder">
+                        生成的测试用例将显示在这里...
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+    // 全局变量存储当前测试用例
+    let currentTestCases = [];
+    let currentEvaluation = null;
+    let currentFilter = 'all';
+    let standardCasesCount = 0; // 标准答案数量
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const prdInput = document.getElementById('prd-input');
+        const generateBtn = document.getElementById('generate-btn');
+        const evaluateBtn = document.getElementById('evaluate-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const testCasesContainer = document.getElementById('test-cases-container');
+        const testCaseCount = document.getElementById('test-case-count');
+        const evaluationContainer = document.getElementById('evaluation-container');
+        const caseTypeFilter = document.getElementById('case-type-filter');
+        
+        // 新增的DOM元素
+        const answerFileInput = document.getElementById('answer-file');
+        const uploadBtn = document.getElementById('upload-btn');
+        const answerInfo = document.getElementById('answer-info');
+        const answerCount = document.getElementById('answer-count');
+        const clearAnswerBtn = document.getElementById('clear-answer-btn');
+        
+        // 示例PRD内容
+        const samplePRD = `验证不同输入情况下的登录功能是否正常：
+输入验证
+ 
+- 用户名：必填，需为邮箱格式
+- 密码：必填，最少 6 位
+- 验证码：必填，为 4 位数字
+ 
+业务规则
+ 
+- 连续 5 次登录失败，账号锁定 30 分钟
+- 验证码有效期 5 分钟
+- 首次登录需修改初始密码
+- 会话超时时间 2 小时
+ 
+异常处理
+ 
+- 用户名不存在：提示"用户名或密码错误"
+- 密码错误：提示"用户名或密码错误"
+- 验证码错误：提示"验证码错误"
+`;
+
+        // 设置示例PRD内容
+        prdInput.value = samplePRD;
+        
+        // 生成测试用例
+        generateBtn.addEventListener('click', async function() {
+            await generateTestCases();
+        });
+        
+        // 重新评估测试用例
+        evaluateBtn.addEventListener('click', async function() {
+            await evaluateTestCases();
+        });
+        
+        // 导出CSV
+        exportBtn.addEventListener('click', async function() {
+            await exportToCSV();
+        });
+        
+        // 清空内容
+        clearBtn.addEventListener('click', function() {
+            prdInput.value = '';
+            testCasesContainer.innerHTML = '<div class="placeholder">生成的测试用例将显示在这里...</div>';
+            evaluationContainer.style.display = 'none';
+            evaluationContainer.innerHTML = '';
+            caseTypeFilter.style.display = 'none';
+            currentTestCases = [];
+            currentEvaluation = null;
+            exportBtn.disabled = true;
+            evaluateBtn.disabled = true;
+            testCaseCount.style.display = 'none';
+        });
+        
+        // 上传标准答案文件
+        uploadBtn.addEventListener('click', async function() {
+            await uploadStandardCases();
+        });
+        
+        // 清除标准答案
+        clearAnswerBtn.addEventListener('click', async function() {
+            await clearStandardCases();
+        });
+        
+        // 生成测试用例的主函数
+        async function generateTestCases() {
+            const prdContent = prdInput.value.trim();
+
+            if (!prdContent) {
+                alert('请输入PRD内容');
+                return;
+            }
+
+            // 显示加载中
+            showLoading('AI正在分析PRD并生成测试用例，请稍候...');
+            evaluationContainer.style.display = 'none';
+            caseTypeFilter.style.display = 'none';
+            testCaseCount.style.display = 'none';
+
+            try {
+                // 调用后端API - 修复：只发送prd_content
+                const response = await fetch('http://localhost:3001/api/generate-test-cases', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        prd_content: prdContent  // 只发送这个字段
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // 存储测试用例和评估结果
+                    currentTestCases = data.test_cases || [];
+                    currentEvaluation = data.evaluation || null;
+                    
+                    // 启用按钮
+                    exportBtn.disabled = currentTestCases.length === 0;
+                    evaluateBtn.disabled = currentTestCases.length === 0;
+                    
+                    // 显示评估结果
+                    if (currentEvaluation) {
+                        displayEvaluationResults(currentEvaluation);
+                    }
+                    
+                    // 显示测试用例
+                    displayTestCases(currentTestCases);
+                    
+                    // 显示过滤器
+                    caseTypeFilter.style.display = 'flex';
+                    
+                    // 更新测试用例数量显示
+                    updateTestCaseCount(currentTestCases.length);
+                    
+                    // 添加过滤器事件
+                    setupFilterButtons();
+                    
+                } else {
+                    throw new Error(data.error || '生成失败');
+                }
+            } catch (error) {
+                console.error('生成失败:', error);
+                alert('生成失败: ' + error.message);
+                testCasesContainer.innerHTML = '<div class="placeholder">生成失败，请重试</div>';
+                resetState();
+            }
+        }
+
+        // 评估测试用例 - 确保正确发送数据
+        async function evaluateTestCases() {
+            if (currentTestCases.length === 0) {
+                alert('没有可评估的测试用例');
+                return;
+            }
+
+            showLoading('正在评估测试用例质量...');
+
+            try {
+                const response = await fetch('http://localhost:3001/api/evaluate-cases-only', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        ai_cases: currentTestCases  // 确保发送正确的数据
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentEvaluation = data.evaluation;
+                    displayEvaluationResults(currentEvaluation);
+                    
+                    // 重新显示测试用例（保持当前过滤状态）
+                    displayTestCases(currentTestCases);
+                    
+                    // 显示评估成功消息
+                    console.log('重新评估成功，综合得分:', currentEvaluation.overall_score);
+                } else {
+                    throw new Error(data.error || '评估失败');
+                }
+            } catch (error) {
+                console.error('评估失败:', error);
+                alert('评估失败: ' + error.message);
+            }
+        }
+        
+        // 导出CSV
+        async function exportToCSV() {
+            if (currentTestCases.length === 0) {
+                alert('没有可导出的测试用例');
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:3001/api/export-cases-csv', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        ai_cases: currentTestCases
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // 创建Blob并下载
+                    const BOM = '\uFEFF';
+                    const csvContent = BOM + data.csv_content;
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(blob);
+                    
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', data.filename || `测试用例_${new Date().toISOString().slice(0, 10)}.csv`);
+                    link.style.visibility = 'hidden';
+                    
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    
+                    console.log('CSV文件导出成功，测试用例数量:', currentTestCases.length);
+                } else {
+                    throw new Error(data.error || '导出失败');
+                }
+            } catch (error) {
+                console.error('导出失败:', error);
+                alert('导出失败: ' + error.message);
+            }
+        }
+        
+        // 上传标准答案文件
+        async function uploadStandardCases() {
+            const file = answerFileInput.files[0];
+            
+            if (!file) {
+                alert('请选择要上传的文件');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('http://localhost:3001/api/upload-standard-cases', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    standardCasesCount = data.count;
+                    answerCount.textContent = standardCasesCount;
+                    answerInfo.style.display = 'block';
+                    
+                    alert(`成功上传 ${standardCasesCount} 条标准测试用例！`);
+                    
+                    // 如果有已生成的测试用例，重新评估
+                    if (currentTestCases.length > 0) {
+                        await evaluateTestCases();
+                    }
+                } else {
+                    alert('上传失败: ' + data.error);
+                }
+            } catch (error) {
+                console.error('上传失败:', error);
+                alert('上传失败: ' + error.message);
+            }
+        }
+        
+        // 清除标准答案
+        async function clearStandardCases() {
+            try {
+                const response = await fetch('http://localhost:3001/api/clear-standard-cases', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    standardCasesCount = 0;
+                    answerInfo.style.display = 'none';
+                    answerFileInput.value = '';
+                    
+                    alert('标准测试用例已清除');
+                    
+                    // 如果有已生成的测试用例，重新评估
+                    if (currentTestCases.length > 0) {
+                        await evaluateTestCases();
+                    }
+                }
+            } catch (error) {
+                console.error('清除失败:', error);
+            }
+        }
+        
+        // 显示加载中
+        function showLoading(message) {
+            testCasesContainer.innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>${message}</p>
+                    <p style="color: #666; font-size: 0.9rem; margin-top: 10px;">这可能需要几秒钟时间...</p>
+                </div>
+            `;
+        }
+        
+        // 更新测试用例数量显示
+        function updateTestCaseCount(count) {
+            if (count > 0) {
+                testCaseCount.textContent = `${count} 个测试用例`;
+                testCaseCount.style.display = 'inline-block';
+                testCaseCount.classList.add('highlight');
+            } else {
+                testCaseCount.style.display = 'none';
+            }
+        }
+        
+        // 重置状态
+        function resetState() {
+            currentTestCases = [];
+            currentEvaluation = null;
+            exportBtn.disabled = true;
+            evaluateBtn.disabled = true;
+            testCaseCount.style.display = 'none';
+            caseTypeFilter.style.display = 'none';
+        }
+        
+        // 显示评估结果
+        function displayEvaluationResults(evaluation) {
+            evaluationContainer.style.display = 'block';
+            
+            // 创建评估结果HTML
+            let evaluationHTML = `
+                <div class="evaluation-results">
+                    <h3 style="margin-bottom: 15px; color: #333;">生成质量评测</h3>
+            `;
+            
+            // 如果有标准用例评估，显示标准答案相关信息
+            if (evaluation.has_standard_cases && evaluation.standard_case_count) {
+                const coveragePercent = (evaluation.matched_standard_cases / evaluation.standard_case_count * 100).toFixed(1);
+                const similarityPercent = (evaluation.semantic_similarity * 100).toFixed(1);
+                const redundancyPercent = (evaluation.redundancy * 100).toFixed(1);
+                
+                evaluationHTML += `
+                    <div style="margin: 15px 0; padding: 15px; background: #e9ecef; border-radius: 6px;">
+                        <h4 style="margin: 0 0 10px 0; color: #495057;">📊 基于标准答案评估</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                            <div style="text-align: center;">
+                                <div style="font-size: 1.5rem; font-weight: bold; color: ${coveragePercent >= 80 ? '#28a745' : '#dc3545'};">
+                                    ${coveragePercent}%
+                                </div>
+                                <div style="font-size: 0.85rem; color: #666;">标准答案覆盖度</div>
+                                <div style="font-size: 0.75rem; color: #888;">${evaluation.matched_standard_cases}/${evaluation.standard_case_count}</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 1.5rem; font-weight: bold; color: ${similarityPercent >= 70 ? '#28a745' : '#ffc107'};">
+                                    ${similarityPercent}%
+                                </div>
+                                <div style="font-size: 0.85rem; color: #666;">语义匹配度</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 1.5rem; font-weight: bold; color: ${redundancyPercent <= 20 ? '#28a745' : '#dc3545'};">
+                                    ${redundancyPercent}%
+                                </div>
+                                <div style="font-size: 0.85rem; color: #666;">用例冗余度</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // 标准答案评估的指标
+                evaluationHTML += `
+                    <div class="evaluation-metrics">
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.overall_score * 100).toFixed(1)}%</div>
+                            <div class="metric-label">综合得分</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.function_coverage * 100).toFixed(1)}%</div>
+                            <div class="metric-label">功能覆盖度</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.semantic_similarity * 100).toFixed(1)}%</div>
+                            <div class="metric-label">语义匹配度</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.redundancy * 100).toFixed(1)}%</div>
+                            <div class="metric-label">用例冗余度</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // 无标准答案时的评估
+                evaluationHTML += `
+                    <div style="margin: 15px 0; padding: 15px; background: #e9ecef; border-radius: 6px;">
+                        <h4 style="margin: 0 0 10px 0; color: #495057;">📊 基于规则评估（无标准答案）</h4>
+                        <p style="margin: 0; color: #666; font-size: 0.9rem;">
+                            当前未上传标准测试用例答案，系统基于关键词和用例分布进行基础评估。
+                            <br>上传标准答案可获得更精确的评估结果。
+                        </p>
+                    </div>
+                    
+                    <div class="evaluation-metrics">
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.overall_score * 100).toFixed(1)}%</div>
+                            <div class="metric-label">综合得分</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.function_coverage * 100).toFixed(1)}%</div>
+                            <div class="metric-label">功能覆盖度</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.semantic_similarity * 100).toFixed(1)}%</div>
+                            <div class="metric-label">语义匹配度</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">${(evaluation.redundancy * 100).toFixed(1)}%</div>
+                            <div class="metric-label">用例冗余度</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 用例分布（无论是否有标准答案都显示）
+            const totalCases = evaluation.ai_case_count;
+            const boundaryPercent = totalCases > 0 ? (evaluation.boundary_case_count / totalCases * 100).toFixed(0) : 0;
+            const normalPercent = totalCases > 0 ? (evaluation.normal_case_count / totalCases * 100).toFixed(0) : 0;
+            const exceptionPercent = totalCases > 0 ? (evaluation.exception_case_count / totalCases * 100).toFixed(0) : 0;
+            
+            evaluationHTML += `
+                <div style="margin-top: 20px;">
+                    <h4 style="margin: 0 0 10px 0; color: #495057;">📈 用例类型分布</h4>
+                    <div style="display: flex; height: 24px; border-radius: 12px; overflow: hidden; margin-bottom: 10px; background: #f1f3f5;">
+                        <div style="flex: ${evaluation.boundary_case_count}; background: #ff6b6b; color: white; text-align: center; line-height: 24px; font-size: 0.8rem;">
+                            ${boundaryPercent}%
+                        </div>
+                        <div style="flex: ${evaluation.normal_case_count}; background: #28a745; color: white; text-align: center; line-height: 24px; font-size: 0.8rem;">
+                            ${normalPercent}%
+                        </div>
+                        <div style="flex: ${evaluation.exception_case_count}; background: #ffc107; color: #333; text-align: center; line-height: 24px; font-size: 0.8rem;">
+                            ${exceptionPercent}%
+                        </div>
+                    </div>
+                    <div class="case-distribution">
+                        <span class="distribution-badge boundary-badge">边界条件: ${evaluation.boundary_case_count}个</span>
+                        <span class="distribution-badge normal-badge">正常流程: ${evaluation.normal_case_count}个</span>
+                        <span class="distribution-badge exception-badge">异常情况: ${evaluation.exception_case_count}个</span>
+                    </div>
+                </div>
+            `;
+            
+            // 质量建议
+            if (evaluation.quality_advice) {
+                let adviceColor = '#28a745'; // 默认绿色
+                
+                // 根据得分判断建议颜色
+                if (evaluation.overall_score < 0.6) {
+                    adviceColor = '#dc3545'; // 红色
+                } else if (evaluation.overall_score < 0.8) {
+                    adviceColor = '#ffc107'; // 黄色
+                }
+                
+                evaluationHTML += `
+                    <div style="margin-top: 20px; padding: 12px; background: ${adviceColor}10; border-left: 4px solid ${adviceColor}; border-radius: 4px;">
+                        <h5 style="margin: 0 0 8px 0; color: ${adviceColor};">💡 质量建议</h5>
+                        <p style="margin: 0; color: #495057; font-size: 0.9rem; line-height: 1.5;">
+                            ${evaluation.quality_advice}
+                        </p>
+                    </div>
+                `;
+            }
+            
+            evaluationHTML += `</div>`;
+            evaluationContainer.innerHTML = evaluationHTML;
+        }
+        
+        // 设置过滤器按钮
+        function setupFilterButtons() {
+            const filterBtns = caseTypeFilter.querySelectorAll('.filter-btn');
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 移除所有active类
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    // 添加当前active类
+                    this.classList.add('active');
+                    // 更新过滤类型
+                    currentFilter = this.getAttribute('data-type');
+                    // 重新显示测试用例
+                    displayTestCases(currentTestCases);
+                });
+            });
+        }
+        
+        // 获取用例类型 - 改进版
+        function getCaseType(title, steps = []) {
+            const titleLower = title.toLowerCase();
+            const stepsText = steps.join(' ').toLowerCase();
+            const fullText = titleLower + ' ' + stepsText;
+            
+            // 边界条件关键词（与后端匹配）
+            const boundaryPatterns = [
+                /\b最小\b/, /\b最大\b/, /\b刚好\b/, /\b等于\b/, /\b边界\b/,
+                /\b临界\b/, /\b极限\b/, /\b边缘\b/, /\b\d+次\b/, /\b\d+分钟\b/,
+                /\b\d+小时\b/, /\b\d+天\b/, /\b刚好\d+\b/, /\b最大\d+\b/, /\b最小\d+\b/,
+                /\b上限\b/, /\b下限\b/, /\b超过\b/, /\b不足\b/, /\b比.*大1\b/, /\b比.*小1\b/
+            ];
+            
+            // 异常情况关键词
+            const exceptionKeywords = ['异常', '错误', '失败', '无效', '非法', '违规', '不当', '不正确'];
+
+            const boundary_keywords = ['边界', '临界', '刚好', '最小', '最大', '极限', '边缘', '临界值', '边界值'];
+            
+            // 检查边界条件
+            for (const pattern of boundaryPatterns) {
+                if (pattern.test(fullText)) {
+                    return 'boundary';
+                }
+            }
+
+            // 检查异常情况
+            for (const keyword of boundary_keywords) {
+                if (fullText.includes(keyword)) {
+                    return 'boundary';
+                }
+            }
+            
+            // 检查异常情况
+            for (const keyword of exceptionKeywords) {
+                if (fullText.includes(keyword)) {
+                    return 'exception';
+                }
+            }
+            
+            return 'normal';
+        }
+        
+        // 获取用例类型显示文本
+        function getCaseTypeText(type) {
+            switch(type) {
+                case 'boundary': return '边界条件';
+                case 'normal': return '正常流程';
+                case 'exception': return '异常情况';
+                default: return '通用';
+            }
+        }
+        
+        // 获取用例类型样式类
+        function getCaseTypeClass(type) {
+            switch(type) {
+                case 'boundary': return 'boundary-case';
+                case 'normal': return 'normal-case';
+                case 'exception': return 'exception-case';
+                default: return '';
+            }
+        }
+        
+        // 获取用例类型徽章样式类
+        function getCaseTypeBadgeClass(type) {
+            switch(type) {
+                case 'boundary': return 'boundary-badge';
+                case 'normal': return 'normal-badge';
+                case 'exception': return 'exception-badge';
+                default: return '';
+            }
+        }
+        
+        // 清理数据
+        function cleanArrayItems(items) {
+            return items.map(item => item.replace(/^\d+\.\s*/, '').trim());
+        }
+        
+        // 格式化列表内容为HTML
+        function formatListAsHTML(items) {
+            if (!items || items.length === 0) return '<p>无</p>';
+            return '<ol>' + items.map(item => `<li>${item}</li>`).join('') + '</ol>';
+        }
+        
+        // 显示测试用例（表格形式）
+        function displayTestCases(testCases) {
+            if (testCases.length === 0) {
+                testCasesContainer.innerHTML = '<div class="placeholder">未生成测试用例</div>';
+                return;
+            }
+            
+            // 根据过滤条件筛选用例
+            let filteredCases = testCases;
+            if (currentFilter !== 'all') {
+                filteredCases = testCases.filter(testCase => {
+                    const caseType = getCaseType(testCase.title, testCase.steps);
+                    return caseType === currentFilter;
+                });
+            }
+            
+            if (filteredCases.length === 0) {
+                testCasesContainer.innerHTML = `
+                    <div class="placeholder">
+                        没有匹配"${currentFilter}"的测试用例<br>
+                        <small style="color: #888;">请尝试其他过滤条件</small>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 创建表格
+            let html = '';
+            
+            // 添加过滤结果提示
+            if (currentFilter !== 'all') {
+                html += `<div style="margin-bottom: 15px; color: #666; font-size: 0.9rem;">
+                    📊 显示"${currentFilter}"测试用例：${filteredCases.length}个（共${testCases.length}个）
+                </div>`;
+            }
+            
+            html += `
+            <table class="test-case-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">标题/类型</th>
+                        <th style="width: 20%;">前置条件</th>
+                        <th style="width: 30%;">操作步骤</th>
+                        <th style="width: 25%;">预期结果</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            
+            filteredCases.forEach((testCase, index) => {
+                // 确定用例类型
+                const caseType = getCaseType(testCase.title);
+                const caseTypeText = getCaseTypeText(caseType);
+                const caseTypeClass = getCaseTypeClass(caseType);
+                const caseTypeBadgeClass = getCaseTypeBadgeClass(caseType);
+                
+                // 清理数据
+                const cleanPreconditions = cleanArrayItems(testCase.preconditions || []);
+                const cleanSteps = cleanArrayItems(testCase.steps || []);
+                const cleanExpectedResults = cleanArrayItems(testCase.expectedResults || []);
+                
+                html += `
+                <tr class="${caseTypeClass}">
+                    <td>
+                        <div class="case-title">${testCase.title}</div>
+                        <span class="case-type-badge ${caseTypeBadgeClass}">${caseTypeText}</span>
+                    </td>
+                    <td class="case-content">
+                        ${formatListAsHTML(cleanPreconditions)}
+                    </td>
+                    <td class="case-content">
+                        ${formatListAsHTML(cleanSteps)}
+                    </td>
+                    <td class="case-content">
+                        ${formatListAsHTML(cleanExpectedResults)}
+                    </td>
+                </tr>
+                `;
+            });
+            
+            html += `
+                </tbody>
+            </table>
+            `;
+            
+            testCasesContainer.innerHTML = html;
+        }
+    });
+    </script>
+</body>
+</html>
