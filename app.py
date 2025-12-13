@@ -81,7 +81,7 @@ standard_processor = StandardCaseProcessor()
 
 class VolcEngineClient:
     def __init__(self):
-        self.api_key = "19c49aed-e68e-41ae-b7d3-9fb310d266f4"  # 使用第二个文件的密钥
+        self.api_key = "7176a9f1-8b69-4e4e-99f9-a14ac08a6958"  # 使用第二个文件的密钥
         self.host = "ark.cn-beijing.volces.com"
         self.model = "doubao-seed-1-6-vision-250815"
 
@@ -278,7 +278,7 @@ class TestCaseProcessor:
         # 定义分类关键词
         self.boundary_keywords = {'边界', '临界', '刚好', '最小', '最大', '极限', '边缘', '临界值', '边界值'}
         self.exception_keywords = {'异常', '错误', '失败', '无效', '非法', '违规', '不当', '不正确', '错误处理',
-                                   '异常处理'}
+                                   '异常处理','空'}
 
     def parse_ai_response(self, content):
         """解析AI响应为结构化的测试用例列表 - 改进版"""
@@ -666,10 +666,36 @@ class TestCaseProcessor:
 
         # 改进边界条件判断：包含数字的关键词
         boundary_patterns = [
-            r'\b最小\b', r'\b最大\b', r'\b刚好\b', r'\b等于\b', r'\b边界\b',
-            r'\b临界\b', r'\b极限\b', r'\b边缘\b', r'\b\d+次\b', r'\b\d+分钟\b',
-            r'\b\d+小时\b', r'\b\d+天\b', r'\b刚好\d+\b', r'\b最大\d+\b', r'\b最小\d+\b',
-            r'\b上限\b', r'\b下限\b', r'\b超过\b', r'\b不足\b'
+            r'最小',  # 匹配："最小密码"、"最小值"、"输入最小"
+            r'最大',  # 匹配："最大长度"、"最大值"
+            r'刚',  # 匹配："刚好6位"、"时间刚好"
+            r'等于',  # 匹配："等于0"、"结果等于"
+            r'边界',  # 匹配："边界测试"、"边界值"
+            r'临界',  # 匹配："临界点"、"临界值"
+            r'极限',  # 匹配："极限测试"、"极限值"
+            r'边缘',  # 匹配："边缘情况"、"边缘值"
+            r'\d+次',  # 匹配："5次失败"、"3次尝试"
+            r'\d+分钟',  # 匹配："5分钟"、"30分钟"
+            r'\d+小时',  # 匹配："2小时"、"24小时"
+            r'\d+天',  # 匹配："7天"、"30天"
+            r'刚好\d+',  # 匹配："刚好6"、"刚好100"
+            r'最大\d+',  # 匹配："最大10"、"最大100"
+            r'最小\d+',  # 匹配："最小6"、"最小1"
+            r'上限',  # 匹配："上限值"、"超过上限"
+            r'下限',  # 匹配："下限值"、"低于下限"
+            r'超过',  # 匹配："超过限制"、"超过最大值"
+            r'不足'  # 匹配："不足6位"、"数量不足"
+            r'比.*大1',  # 对应前端的 /比.*大1/
+            r'比.*小1',  # 对应前端的 /比.*小1/
+            r'小于',  # 对应前端的 /小于/
+            r'大于',  # 对应前端的 /大于/
+            r'少于',  # 对应前端的 /少于/
+            r'多于',  # 对应前端的 /多于/
+            r'不低于',  # 对应前端的 /不低于/
+            r'不高于',  # 对应前端的 /不高于/
+            r'不超过',  # 对应前端的 /不超过/
+            r'不少于',  # 对应前端的 /不少于/
+            r'不等于'  # 对应前端的 /不等于/
         ]
 
         import re
@@ -677,9 +703,6 @@ class TestCaseProcessor:
             if re.search(pattern, title):
                 return 'boundary'
 
-        for keyword in self.boundary_keywords:
-            if keyword in title:
-                return 'boundary'
 
         # 检查是否为异常情况
         for keyword in self.exception_keywords:
@@ -1183,7 +1206,7 @@ def generate_test_cases():
         # 解析AI响应
         test_cases = processor.parse_ai_response(ai_result['content'])
 
-        # 评估测试用例
+        # 没有标准答案时的评估
         if standard_processor.cases:
             evaluation = processor.evaluate_with_standard_cases(
                 test_cases,
@@ -1191,20 +1214,34 @@ def generate_test_cases():
                 volc_client
             )
         else:
-            # 改为返回空的评估结果
+            # 计算用例类型统计
+            boundary_count = 0
+            normal_count = 0
+            exception_count = 0
+
+            for case in test_cases:
+                case_type = processor.classify_test_case(case)
+                if case_type == 'boundary':
+                    boundary_count += 1
+                elif case_type == 'exception':
+                    exception_count += 1
+                else:
+                    normal_count += 1
+
             evaluation = {
                 'function_coverage': 0,
                 'semantic_similarity': 0,
                 'redundancy': 0,
                 'overall_score': 0,
                 'ai_case_count': len(test_cases),
-                'boundary_case_count': 0,
-                'normal_case_count': 0,
-                'exception_case_count': 0,
-                'quality_advice': "请上传标准测试用例答案以获得质量评估",
+                'boundary_case_count': boundary_count,  # ✅ 实际统计值
+                'normal_case_count': normal_count,  # ✅ 实际统计值
+                'exception_case_count': exception_count,  # ✅ 实际统计值
+                'quality_advice': "请上传标准测试用例答案以获得完整质量评估",
                 'has_standard_cases': False
             }
             #evaluation = processor.evaluate_test_cases(ai_cases, volc_client)
+
 
         print(f"评估完成，综合得分: {evaluation['overall_score']}")
         # 准备返回数据
